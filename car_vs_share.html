@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAR COMPARE｜所有 vs レンタカー vs カーシェア</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Oswald:wght@400;600;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#f0f4f8;
+  --bg2:#e4eaf2;
+  --bg3:#d8e2ee;
+  --surface:#ffffff;
+  --ink:#1a2233;
+  --ink2:#3a4a66;
+  --ink3:#7a8aaa;
+  --own:#e05522;
+  --own2:#f07744;
+  --own-pale:#fef2ec;
+  --rent:#1a7acc;
+  --rent2:#3a9aee;
+  --rent-pale:#eaf4ff;
+  --share:#2aaa66;
+  --share2:#4acc88;
+  --share-pale:#eafaf2;
+  --warn:#e0a022;
+  --border:rgba(26,34,51,0.10);
+  --border2:rgba(26,34,51,0.16);
+  --r:6px;
+  --display:'Oswald',sans-serif;
+  --sans:'Noto Sans JP',sans-serif;
+  --mono:'DM Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.7}
+
+header{background:var(--ink);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px;border-bottom:3px solid var(--own2)}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-text{font-family:var(--display);font-size:22px;letter-spacing:.12em;color:white;font-weight:700}
+.logo-badges{display:flex;gap:6px}
+.logo-badge{font-size:9px;letter-spacing:.1em;padding:3px 8px;border-radius:20px;font-weight:700}
+.badge-own{background:var(--own);color:white}
+.badge-rent{background:var(--rent);color:white}
+.badge-share{background:var(--share);color:white}
+.header-sub{font-size:10px;letter-spacing:.15em;color:rgba(255,255,255,.45)}
+
+.hero{background:linear-gradient(135deg,var(--ink) 0%,#2a3a5a 100%);padding:3rem 2rem 2.5rem;position:relative;overflow:hidden}
+.hero::after{content:'';position:absolute;right:-40px;top:-40px;width:300px;height:300px;border-radius:50%;border:60px solid rgba(255,255,255,.03);pointer-events:none}
+.hero-inner{max-width:1000px;margin:0 auto}
+.hero-eyebrow{font-size:10px;letter-spacing:.35em;color:var(--own2);margin-bottom:.75rem}
+.hero-title{font-family:var(--display);font-size:clamp(32px,5.5vw,60px);line-height:1.05;letter-spacing:.08em;color:white;margin-bottom:.75rem}
+.hero-title .t-own{color:var(--own2)}
+.hero-title .t-rent{color:var(--rent2)}
+.hero-title .t-share{color:var(--share2)}
+.hero-title .t-vs{color:rgba(255,255,255,.3);font-size:.5em;margin:0 .15em}
+.hero-desc{font-size:13px;color:rgba(255,255,255,.55);max-width:560px;line-height:1.9;font-weight:300}
+
+.main{max-width:1000px;margin:0 auto;padding:2rem 1.5rem 4rem}
+.sec-label{font-size:10px;letter-spacing:.28em;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:8px}
+.sec-label::after{content:'';flex:1;height:1px;background:var(--border2)}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.5rem;margin-bottom:1.25rem}
+.card.own{border-top:4px solid var(--own)}
+.card.rent{border-top:4px solid var(--rent)}
+.card.share{border-top:4px solid var(--share)}
+.card.config{border-top:4px solid var(--ink3);background:var(--bg2)}
+.card.result{border-top:4px solid var(--warn)}
+.card-title{font-size:11px;letter-spacing:.22em;font-weight:700;margin-bottom:1.25rem;display:flex;align-items:center;gap:8px}
+.card-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.card-title.own{color:var(--own)}.card-title.rent{color:var(--rent)}.card-title.share{color:var(--share)}.card-title.config{color:var(--ink3)}.card-title.result{color:var(--warn)}
+
+.tri-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.25rem;margin-bottom:1.25rem}
+
+.field{margin-bottom:.875rem}
+.field:last-child{margin-bottom:0}
+.field label{display:block;font-size:11px;color:var(--ink3);margin-bottom:4px;letter-spacing:.05em;font-weight:500}
+.field input,.field select{width:100%;padding:8px 10px;font-size:13px;font-family:var(--mono);border:1px solid var(--border2);border-radius:var(--r);background:white;color:var(--ink);transition:.15s}
+.field input:focus,.field select:focus{outline:none;border-color:var(--rent2);box-shadow:0 0 0 3px rgba(58,154,238,.12)}
+.field-note{font-size:10px;color:var(--ink3);margin-top:3px;line-height:1.5}
+.field-row2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.field-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem}
+
+.range-wrap{display:flex;align-items:center;gap:12px;margin-top:4px}
+.range-wrap input[type=range]{flex:1;accent-color:var(--rent);cursor:pointer}
+.range-val{font-family:var(--display);font-size:24px;color:var(--rent);min-width:70px;text-align:right;letter-spacing:.04em;line-height:1}
+.range-unit{font-size:10px;color:var(--ink3);margin-top:2px;text-align:right}
+
+.rent-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:.5rem}
+.rent-table th{text-align:left;padding:6px 8px;font-size:10px;letter-spacing:.1em;color:var(--ink3);border-bottom:1px solid var(--border2);font-weight:700;background:var(--bg2)}
+.rent-table td{padding:6px 8px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:11px}
+.rent-table td:first-child{font-family:var(--sans);color:var(--ink2)}
+.rent-table tr.selected td{background:var(--rent-pale);color:var(--rent);font-weight:600}
+
+.btn-run{display:block;width:100%;padding:16px;font-family:var(--display);font-size:22px;letter-spacing:.22em;background:var(--ink);color:white;border:none;cursor:pointer;border-radius:var(--r);transition:.25s;margin-bottom:2rem}
+.btn-run:hover{background:var(--rent)}
+
+.kpi-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-bottom:1.5rem}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem 1rem;text-align:center;position:relative}
+.kpi-crown{position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-size:20px;line-height:1}
+.kpi-label{font-size:9px;letter-spacing:.18em;color:var(--ink3);margin-bottom:.5rem;font-weight:700}
+.kpi-value{font-family:var(--mono);font-size:24px;font-weight:500;line-height:1.1}
+.kpi-sub{font-size:10px;color:var(--ink3);margin-top:4px;font-family:var(--mono)}
+.kpi.own-kpi{border-top:3px solid var(--own)}.kpi.own-kpi .kpi-value{color:var(--own)}
+.kpi.rent-kpi{border-top:3px solid var(--rent)}.kpi.rent-kpi .kpi-value{color:var(--rent)}
+.kpi.share-kpi{border-top:3px solid var(--share)}.kpi.share-kpi .kpi-value{color:var(--share)}
+
+.verdict{border-radius:var(--r);padding:1.5rem;margin-bottom:1.5rem;border-left:5px solid}
+.verdict.own-win{background:var(--own-pale);border-color:var(--own)}
+.verdict.rent-win{background:var(--rent-pale);border-color:var(--rent)}
+.verdict.share-win{background:var(--share-pale);border-color:var(--share)}
+.verdict-title{font-family:var(--display);font-size:22px;letter-spacing:.1em;margin-bottom:.4rem}
+.verdict-body{font-size:12px;color:var(--ink2);line-height:1.9}
+
+.chart-wrap{position:relative;width:100%;height:300px;margin-bottom:1rem}
+
+.res-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:1.5rem}
+.res-table th{text-align:right;padding:8px 10px;font-size:10px;letter-spacing:.1em;color:var(--ink3);border-bottom:2px solid var(--border2);font-weight:700;background:var(--bg2)}
+.res-table th:first-child{text-align:left}
+.res-table td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--bg2);font-family:var(--mono);font-size:12px}
+.res-table td:first-child{text-align:left;font-family:var(--sans);color:var(--ink2)}
+.res-table tr.grandtotal td{font-weight:700;font-size:14px;border-top:2px solid var(--border2);padding-top:10px}
+.res-table tr.grandtotal td:nth-child(2){color:var(--own)}
+.res-table tr.grandtotal td:nth-child(3){color:var(--rent)}
+.res-table tr.grandtotal td:nth-child(4){color:var(--share)}
+
+.break-item{display:flex;align-items:center;gap:10px;margin-bottom:.6rem}
+.break-label{font-size:11px;color:var(--ink2);width:160px;flex-shrink:0}
+.break-bar-wrap{flex:1;height:10px;background:var(--bg3);border-radius:5px;overflow:hidden}
+.break-bar{height:100%;border-radius:5px;transition:.5s}
+.b-own{background:linear-gradient(90deg,var(--own),var(--own2))}
+.b-rent{background:linear-gradient(90deg,var(--rent),var(--rent2))}
+.b-share{background:linear-gradient(90deg,var(--share),var(--share2))}
+.break-val{font-family:var(--mono);font-size:11px;width:80px;text-align:right;flex-shrink:0}
+
+.note{font-size:11px;color:var(--ink3);line-height:1.8;padding:1rem 1.25rem;background:var(--bg2);border-radius:var(--r);border:1px solid var(--border)}
+.note strong{color:var(--ink2)}
+.hl-box{padding:.5rem .75rem;border-radius:var(--r);font-size:11px;line-height:1.7;margin-top:.5rem}
+.hl-rent{background:var(--rent-pale);color:var(--rent)}
+.hl-share{background:var(--share-pale);color:var(--share)}
+
+#results{display:none}
+footer{border-top:1px solid var(--border);padding:1.25rem 2rem;text-align:center;font-size:10px;color:var(--ink3);letter-spacing:.1em;background:var(--surface)}
+@media(max-width:720px){.tri-grid,.kpi-row{grid-template-columns:1fr}.field-row2,.field-row3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-text">CAR COMPARE</span>
+    <div class="logo-badges">
+      <span class="logo-badge badge-own">所有</span>
+      <span class="logo-badge badge-rent">レンタカー</span>
+      <span class="logo-badge badge-share">カーシェア</span>
+    </div>
+  </div>
+  <div class="header-sub">10年コスト比較シミュレーター</div>
+</header>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">TOTAL COST SIMULATION</div>
+    <h1 class="hero-title">
+      <span class="t-own">所有</span><span class="t-vs">VS</span><span class="t-rent">レンタカー</span><span class="t-vs">VS</span><span class="t-share">カーシェア</span>
+    </h1>
+    <p class="hero-desc">都会に移って車に乗る機会が減ったあなたへ。3つの選択肢をトータルコストで正直に比較します。</p>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- 共通設定 -->
+  <div class="sec-label" style="color:var(--ink3)">共通設定</div>
+  <div class="card config">
+    <div class="card-title config">⚙️ 基本条件（全プラン共通）</div>
+    <div class="field-row3">
+      <div class="field">
+        <label>居住エリア</label>
+        <select id="area" onchange="onAreaChange()">
+          <option value="urban">都市部（駐車場あり・走行少）</option>
+          <option value="rural">地方（駐車場無料・走行多）</option>
+          <option value="custom">カスタム入力</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>燃費（km/L）</label>
+        <input type="number" id="nenpi" value="15" step="0.5" min="5" max="40">
+        <div class="field-note">デフォルト：15km/L</div>
+      </div>
+      <div class="field">
+        <label>ガソリン単価（円/L）</label>
+        <input type="number" id="gas-price" value="150" step="5" min="100" max="300">
+        <div class="field-note">デフォルト：150円/L</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>年間走行距離（km）　※スライダーまたは直接入力</label>
+      <div class="range-wrap">
+        <input type="range" id="km-slider" min="500" max="30000" step="500" value="3000" oninput="onKmSlide()">
+        <div style="text-align:right">
+          <div class="range-val" id="km-disp">3,000</div>
+          <div class="range-unit">km / 年</div>
+        </div>
+      </div>
+      <input type="number" id="km-input" value="3000" step="500" min="500" max="30000" oninput="onKmInput()" style="margin-top:6px;max-width:180px;font-size:13px">
+      <div class="field-note" id="km-note" style="color:var(--rent2)">都市部の目安：3,000km ／ 地方の目安：10,000km</div>
+    </div>
+
+    <div class="field">
+      <label>比較期間（年）　最大10年</label>
+      <div class="range-wrap">
+        <input type="range" id="years-slider" min="1" max="10" step="1" value="10" oninput="document.getElementById('years-disp').textContent=this.value">
+        <div style="text-align:right">
+          <div class="range-val" id="years-disp" style="color:var(--own)">10</div>
+          <div class="range-unit">年間</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="custom-parking">
+      <div class="field">
+        <label>月間駐車場代（万円）</label>
+        <input type="number" id="parking-custom" value="1.5" step="0.1" min="0">
+        <div class="field-note" id="parking-note" style="color:var(--rent2)">都市部デフォルト：1.5万円/月（年18万円）。実際の金額に合わせて変更してください。地方・自宅敷地内の場合は0で入力。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3プラン入力 -->
+  <div class="sec-label" style="color:var(--ink2)">各プランの詳細設定</div>
+  <div class="tri-grid">
+
+    <!-- 車所有 -->
+    <div class="card own">
+      <div class="card-title own">🚗 車を所有する場合</div>
+      <div class="field">
+        <label>車両価格（万円）</label>
+        <input type="number" id="car-price" value="250" step="10" min="30">
+        <div class="field-note">新車・中古問わず取得総額</div>
+      </div>
+      <div class="field">
+        <label>期間終了時の売却額（万円）</label>
+        <input type="number" id="car-sell" value="50" step="5" min="0">
+        <div class="field-note">0でも可（廃車・乗り続ける場合）</div>
+      </div>
+      <div class="field">
+        <label>自動車税（年額）</label>
+        <select id="jidosha-zei" onchange="onZeiChange()">
+          <option value="2.58">〜1,000cc　2.58万円/年</option>
+          <option value="3.05" selected>〜1,500cc　3.05万円/年</option>
+          <option value="3.67">〜2,000cc　3.67万円/年</option>
+          <option value="4.78">〜2,500cc　4.78万円/年</option>
+          <option value="5.18">〜3,000cc　5.18万円/年</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>車検代（2年ごと・万円）</label>
+        <input type="number" id="shaken" value="8" step="0.5" min="3">
+        <div class="field-note">法定費用込みの総額（平均6〜12万円）</div>
+      </div>
+      <div class="field">
+        <label>重量税（車検時・万円）　※排気量に連動して自動入力</label>
+        <input type="number" id="juryo" value="1.64" step="0.01" min="0">
+        <div class="field-note" id="juryo-note" style="color:var(--rent2)">〜1,500cc（〜1t）：1.64万円（2年分）。手動変更も可。</div>
+      </div>
+    </div>
+
+    <!-- レンタカー -->
+    <div class="card rent">
+      <div class="card-title rent">🏢 レンタカーを借りる場合</div>
+
+      <div class="field">
+        <label>車種クラス（トヨタレンタカー参考料金）</label>
+        <select id="rent-class" onchange="onRentClassChange()">
+          <option value="S">Sクラス（コンパクト）</option>
+          <option value="M" selected>Mクラス（セダン・ミニバン）</option>
+          <option value="W">Wクラス（ワゴン・SUV）</option>
+          <option value="custom">カスタム入力</option>
+        </select>
+      </div>
+
+      <table class="rent-table">
+        <thead><tr><th>クラス</th><th>6時間</th><th>12時間</th><th>1日（24h）</th></tr></thead>
+        <tbody>
+          <tr id="rt-S"><td>S（コンパクト）</td><td>3,850円</td><td>4,950円</td><td>5,500円</td></tr>
+          <tr id="rt-M" class="selected"><td>M（セダン等）</td><td>5,500円</td><td>6,600円</td><td>7,700円</td></tr>
+          <tr id="rt-W"><td>W（ワゴン等）</td><td>7,150円</td><td>8,800円</td><td>9,900円</td></tr>
+        </tbody>
+      </table>
+      <div class="field-note" style="margin-bottom:.75rem">参考：トヨタレンタカー基本料金（免責補償料・消費税別）</div>
+
+      <div class="field">
+        <label>1日あたりの料金（万円）※自動反映・変更可</label>
+        <input type="number" id="rent-price-day" value="0.77" step="0.05" min="0.1">
+        <div class="field-note">免責補償料（約1,100円/日）を加算して設定してください</div>
+      </div>
+
+      <div class="field">
+        <label>月間利用日数（日）</label>
+        <input type="number" id="rent-days" value="4" step="1" min="0" max="31">
+      </div>
+
+      <div class="field" style="background:var(--rent-pale);padding:.875rem;border-radius:var(--r);border:1px solid rgba(26,122,204,.2)">
+        <label style="color:var(--rent);font-weight:700">⛽ 満タン返し：1回あたりの走行距離（km）</label>
+        <input type="number" id="rent-km-per-use" value="100" step="10" min="0">
+        <div class="field-note" style="color:var(--rent)">返却時の満タン代を計算します。燃費・ガソリン単価は共通設定を参照。</div>
+      </div>
+    </div>
+
+    <!-- カーシェア -->
+    <div class="card share">
+      <div class="card-title share">🔑 カーシェアを使う場合</div>
+
+      <div class="field">
+        <label>サービス</label>
+        <select id="share-service" onchange="onShareServiceChange()">
+          <option value="times">タイムズカー</option>
+          <option value="careco">カレコ</option>
+          <option value="orix">オリックスカーシェア</option>
+          <option value="custom">カスタム入力</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>月会費（万円/月）</label>
+        <input type="number" id="share-monthly" value="0.088" step="0.01" min="0">
+        <div class="field-note" id="share-monthly-note">タイムズカー：880円/月</div>
+      </div>
+
+      <div class="field" style="background:var(--share-pale);padding:.875rem;border-radius:var(--r);border:1px solid rgba(42,170,102,.2)">
+        <label style="color:var(--share);font-weight:700">⏱ 15分あたりの料金（円）</label>
+        <input type="number" id="share-per-15min" value="220" step="10" min="50" max="1000" oninput="updateShareNote()">
+        <div class="field-note" id="share-rate-note" style="color:var(--share)">通常220円/15分（= 880円/時間）。サービス・車種により異なります。</div>
+      </div>
+
+      <div class="field-row2" style="margin-top:.5rem">
+        <div class="field">
+          <label>月間利用回数（回）</label>
+          <input type="number" id="share-times" value="4" step="1" min="0" oninput="updateShareNote()">
+        </div>
+        <div class="field">
+          <label>1回あたりの利用時間（時間）</label>
+          <input type="number" id="share-hours" value="3" step="0.25" min="0.25" oninput="updateShareNote()">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>距離料金（円/km）※なければ0</label>
+        <input type="number" id="share-km-fee" value="16" step="1" min="0" oninput="updateShareNote()">
+        <div class="field-note">タイムズカー：16円/km（超過分）</div>
+      </div>
+
+      <div class="hl-box hl-share" id="share-calc-note" style="margin-top:.25rem">月額目安を入力後に表示します</div>
+      <div class="field-note" style="margin-top:.5rem">※ カーシェアのガソリン代は利用料金に含まれます（別途請求なし）</div>
+    </div>
+  </div>
+
+  <button class="btn-run" onclick="calc()">コストを比較する　→</button>
+
+  <!-- 結果 -->
+  <div id="results">
+    <div class="sec-label" style="color:var(--warn)">シミュレーション結果</div>
+
+    <div class="kpi-row">
+      <div class="kpi own-kpi" id="kpi-own">
+        <div class="kpi-label">🚗 車を所有する場合</div>
+        <div class="kpi-value" id="r-own">—</div>
+        <div class="kpi-sub" id="r-own-y">万円</div>
+      </div>
+      <div class="kpi rent-kpi" id="kpi-rent">
+        <div class="kpi-label">🏢 レンタカーを借りる場合</div>
+        <div class="kpi-value" id="r-rent">—</div>
+        <div class="kpi-sub" id="r-rent-y">万円</div>
+      </div>
+      <div class="kpi share-kpi" id="kpi-share">
+        <div class="kpi-label">🔑 カーシェアを使う場合</div>
+        <div class="kpi-value" id="r-share">—</div>
+        <div class="kpi-sub" id="r-share-y">万円</div>
+      </div>
+    </div>
+
+    <div class="verdict" id="verdict">
+      <div class="verdict-title" id="verdict-title">—</div>
+      <div class="verdict-body" id="verdict-body"></div>
+    </div>
+
+    <div class="card result">
+      <div class="card-title result">📈 累計コスト推移グラフ</div>
+      <div class="chart-wrap"><canvas id="chart"></canvas></div>
+      <div class="field-note" id="chart-note" style="margin-top:.5rem"></div>
+    </div>
+
+    <div class="card result">
+      <div class="card-title result">📋 コスト内訳（<span id="r-years">10</span>年間）</div>
+      <div style="overflow-x:auto">
+        <table class="res-table">
+          <thead>
+            <tr>
+              <th style="text-align:left">費用項目</th>
+              <th style="color:var(--own)">🚗 所有</th>
+              <th style="color:var(--rent)">🏢 レンタカー</th>
+              <th style="color:var(--share)">🔑 カーシェア</th>
+            </tr>
+          </thead>
+          <tbody id="res-tbody"></tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:1.5rem">
+        <div style="font-size:10px;letter-spacing:.18em;color:var(--ink3);font-weight:700;margin-bottom:.75rem">コスト構成の比較</div>
+        <div id="all-bars"></div>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>■ 計算条件・注意事項</strong><br>
+      ガソリン代（所有）は年間走行距離÷燃費×ガソリン単価で算出。レンタカーの燃料費は1回あたり走行距離×月利用日数×12ヶ月÷燃費×ガソリン単価（満タン返し前提）。カーシェアのガソリン代は利用料金に含まれるため0円として計算。自動車税・車検・重量税は所有プランのみ。保険料・任意保険・消耗品・洗車代等は含みません。
+    </div>
+  </div>
+</div>
+
+<footer>© 2025 CAR COMPARE　｜　本ツールは概算シミュレーターです。実際のコストはご利用状況により異なります。</footer>
+
+<script>
+let chartInst=null;
+const RENT_PRICES={S:0.55,M:0.77,W:0.99};
+const SHARE_MONTHLY={times:0.088,careco:0.088,orix:0,custom:0};
+const SHARE_RATE={times:220,careco:206,orix:220,custom:220};
+const fc=v=>Math.round(v).toLocaleString();
+const f1=v=>parseFloat(v).toFixed(1);
+
+function onKmSlide(){
+  const v=+document.getElementById('km-slider').value;
+  document.getElementById('km-disp').textContent=v.toLocaleString();
+  document.getElementById('km-input').value=v;
+  updateShareNote();
+}
+function onKmInput(){
+  const v=Math.max(500,Math.min(30000,+document.getElementById('km-input').value||3000));
+  document.getElementById('km-slider').value=v;
+  document.getElementById('km-disp').textContent=v.toLocaleString();
+  updateShareNote();
+}
+function getYears(){return +document.getElementById('years-slider').value||10}
+function getKm(){return +document.getElementById('km-slider').value||3000}
+function getParking(){
+  return +document.getElementById('parking-custom').value||0;
+}
+
+function onAreaChange(){
+  const a=document.getElementById('area').value;
+  // 駐車場デフォルト値をエリアに合わせて自動セット（手動変更も可）
+  if(a==='urban'){
+    document.getElementById('parking-custom').value=1.5;
+    document.getElementById('parking-note').textContent='都市部デフォルト：1.5万円/月（年18万円）。実際の金額に合わせて変更してください。';
+    document.getElementById('km-slider').value=3000;document.getElementById('km-input').value=3000;document.getElementById('km-disp').textContent='3,000';
+  } else if(a==='rural'){
+    document.getElementById('parking-custom').value=0;
+    document.getElementById('parking-note').textContent='地方デフォルト：0円/月。駐車場がある場合は金額を入力してください。';
+    document.getElementById('km-slider').value=10000;document.getElementById('km-input').value=10000;document.getElementById('km-disp').textContent='10,000';
+  } else {
+    document.getElementById('parking-note').textContent='実際の月額駐車場代を入力してください。';
+  }
+  updateShareNote();
+}
+
+// 排気量→重量税の自動連動
+// 重量税（2年分・万円）：排気量から車重を推定して設定
+// 参考：自家用乗用車、エコカー減税なしの通常税率（令和5年度〜）
+const JURYO_MAP={
+  '2.58':{val:0.82, note:'〜1,000cc（〜0.5t未満）：0.82万円（2年分）'},
+  '3.05':{val:1.64, note:'〜1,500cc（〜1t）：1.64万円（2年分）'},
+  '3.67':{val:2.46, note:'〜2,000cc（〜1.5t）：2.46万円（2年分）'},
+  '4.78':{val:3.28, note:'〜2,500cc（〜2t）：3.28万円（2年分）'},
+  '5.18':{val:4.10, note:'〜3,000cc（〜2.5t）：4.10万円（2年分）'},
+};
+function onZeiChange(){
+  const key=document.getElementById('jidosha-zei').value;
+  const m=JURYO_MAP[key];
+  if(m){
+    document.getElementById('juryo').value=m.val;
+    document.getElementById('juryo-note').textContent=m.note+'　手動変更も可。';
+  }
+}
+function onRentClassChange(){
+  const cls=document.getElementById('rent-class').value;
+  document.querySelectorAll('.rent-table tbody tr').forEach(tr=>tr.classList.remove('selected'));
+  if(cls!=='custom'){
+    document.getElementById('rt-'+cls).classList.add('selected');
+    document.getElementById('rent-price-day').value=RENT_PRICES[cls];
+  }
+}
+
+function onShareServiceChange(){
+  const svc=document.getElementById('share-service').value;
+  document.getElementById('share-monthly').value=SHARE_MONTHLY[svc]||0;
+  document.getElementById('share-monthly-note').textContent=
+    svc==='times'?'タイムズカー：880円/月':svc==='careco'?'カレコ：880円/月':svc==='orix'?'オリックス：月会費無料':'カスタム';
+  document.getElementById('share-per-15min').value=SHARE_RATE[svc]||220;
+  document.getElementById('share-rate-note').textContent=
+    svc==='times'?'タイムズカー：220円/15分（ベーシック）':svc==='careco'?'カレコ：206円/15分':svc==='orix'?'オリックス：220円/15分':'カスタム料金を入力';
+  updateShareNote();
+}
+
+function updateShareNote(){
+  const monthly=+document.getElementById('share-monthly').value||0;
+  const per15=+document.getElementById('share-per-15min').value||220;
+  const times=+document.getElementById('share-times').value||0;
+  const hours=+document.getElementById('share-hours').value||0;
+  const kmFee=+document.getElementById('share-km-fee').value||0;
+  const km=getKm();
+  const usageCost=times*hours*4*(per15/10000);
+  const distCost=(km/12)*(kmFee/10000);
+  const total=monthly+usageCost+distCost;
+  document.getElementById('share-calc-note').textContent=
+    `月額目安：月会費${(monthly*10000).toFixed(0)}円 ＋ 利用料${(usageCost*10000).toFixed(0)}円 ＋ 距離料${(distCost*10000).toFixed(0)}円 ＝ 約${f1(total)}万円/月`;
+}
+
+function calc(){
+  const years=getYears();
+  const km=getKm();
+  const nenpi=+document.getElementById('nenpi').value||15;
+  const gasPrice=+document.getElementById('gas-price').value||150;
+  const parking=getParking();
+  const gasPerKm=(gasPrice/nenpi)/10000; // 万円/km
+
+  // 所有
+  const carPrice=+document.getElementById('car-price').value||0;
+  const carSell=+document.getElementById('car-sell').value||0;
+  const jZei=+document.getElementById('jidosha-zei').value||0;
+  const shaken=+document.getElementById('shaken').value||0;
+  const juryo=+document.getElementById('juryo').value||0;
+  const shakenPerYear=(shaken+juryo)/2;
+  const ownGasY=km*gasPerKm;
+  const ownParkY=parking*12;
+  const ownItems=[
+    {l:'車両取得費（実質）',o:carPrice-carSell,r:0,s:0},
+    {l:'自動車税',o:jZei*years,r:0,s:0},
+    {l:'車検・重量税',o:shakenPerYear*years,r:0,s:0},
+    {l:'ガソリン代',o:ownGasY*years,r:0,s:0},
+    {l:'駐車場代',o:ownParkY*years,r:0,s:0},
+  ];
+  const ownTotal=ownItems.reduce((s,x)=>s+x.o,0);
+
+  // レンタカー
+  const rentPriceDay=+document.getElementById('rent-price-day').value||0;
+  const rentDays=+document.getElementById('rent-days').value||0;
+  const rentKmPerUse=+document.getElementById('rent-km-per-use').value||0;
+  const rentGasPerUse=rentKmPerUse*gasPerKm;
+  const rentFeeY=rentPriceDay*rentDays*12;
+  const rentGasY=rentGasPerUse*rentDays*12;
+  const rentItems=[
+    {l:'レンタカー利用料',o:0,r:rentFeeY*years,s:0},
+    {l:'ガソリン代（満タン返し）',o:0,r:rentGasY*years,s:0},
+  ];
+  const rentTotal=rentItems.reduce((s,x)=>s+x.r,0);
+
+  // カーシェア
+  const shareMonthly=+document.getElementById('share-monthly').value||0;
+  const per15=+document.getElementById('share-per-15min').value||220;
+  const shareTimes=+document.getElementById('share-times').value||0;
+  const shareHours=+document.getElementById('share-hours').value||0;
+  const shareKmFee=+document.getElementById('share-km-fee').value||0;
+  const shareUsageM=shareTimes*shareHours*4*(per15/10000);
+  const shareDistM=(km/12)*(shareKmFee/10000);
+  const shareTotalM=shareMonthly+shareUsageM+shareDistM;
+  const shareItems=[
+    {l:'カーシェア月会費',o:0,r:0,s:shareMonthly*12*years},
+    {l:'カーシェア利用料（時間）',o:0,r:0,s:shareUsageM*12*years},
+    {l:'カーシェア距離料金',o:0,r:0,s:shareDistM*12*years},
+  ];
+  const shareTotal=shareItems.reduce((s,x)=>s+x.s,0);
+
+  // 順位
+  const vals=[{k:'own',v:ownTotal,n:'車所有'},{k:'rent',v:rentTotal,n:'レンタカー'},{k:'share',v:shareTotal,n:'カーシェア'}];
+  vals.sort((a,b)=>a.v-b.v);
+  const winner=vals[0];
+  const colorMap={own:'var(--own)',rent:'var(--rent)',share:'var(--share)'};
+  const classMap={own:'own-win',rent:'rent-win',share:'share-win'};
+  const emojiMap={own:'🚗',rent:'🏢',share:'🔑'};
+
+  // KPI
+  document.getElementById('r-own').textContent=fc(ownTotal)+'万円';
+  document.getElementById('r-own-y').textContent=`年平均 ${f1(ownTotal/years)}万円`;
+  document.getElementById('r-rent').textContent=fc(rentTotal)+'万円';
+  document.getElementById('r-rent-y').textContent=`年平均 ${f1(rentTotal/years)}万円`;
+  document.getElementById('r-share').textContent=fc(shareTotal)+'万円';
+  document.getElementById('r-share-y').textContent=`年平均 ${f1(shareTotal/years)}万円`;
+  document.getElementById('r-years').textContent=years;
+
+  ['own','rent','share'].forEach(k=>{
+    const kpi=document.getElementById('kpi-'+k);
+    const old=kpi.querySelector('.kpi-crown');if(old)old.remove();
+    if(k===winner.k){const c=document.createElement('div');c.className='kpi-crown';c.textContent='👑';kpi.prepend(c);}
+  });
+
+  // 判定
+  const diff2=vals[1].v-vals[0].v;
+  document.getElementById('verdict').className='verdict '+classMap[winner.k];
+  document.getElementById('verdict-title').innerHTML=`${emojiMap[winner.k]} ${winner.n}が最もお得！<span style="font-size:.6em;color:var(--ink3);margin-left:.4em">${years}年間で${fc(diff2)}万円の差</span>`;
+  document.getElementById('verdict-body').innerHTML=
+    `${years}年間の総コストは <strong style="color:${colorMap[winner.k]}">${winner.n}：${fc(winner.v)}万円</strong>（年平均${f1(winner.v/years)}万円）が最安です。`+
+    `2位・${vals[1].n}（${fc(vals[1].v)}万円）との差は<strong>${fc(diff2)}万円</strong>、`+
+    `3位・${vals[2].n}（${fc(vals[2].v)}万円）との差は<strong>${fc(vals[2].v-vals[0].v)}万円</strong>。`+
+    (winner.k==='share'?' 都市部で走行距離が少ない場合、固定費のないカーシェアが最も有利になる傾向があります。':'')+
+    (winner.k==='rent'?' 月に数日しか乗らない場合、都度払いのレンタカーが固定費ゼロで使えて有利です。':'')+
+    (winner.k==='own'?' 年間走行距離が多い・長期保有の場合、1kmあたりコストが低くなり所有が有利です。':'');
+
+  // グラフ
+  const labels=Array.from({length:years+1},(_,i)=>i+'年目');
+  const ownAcc=[0],rentAcc=[0],shareAcc=[0];
+  for(let i=1;i<=years;i++){
+    const ownY=i===1?(carPrice-carSell)+jZei+shakenPerYear+ownGasY+ownParkY:jZei+shakenPerYear+ownGasY+ownParkY;
+    ownAcc.push(Math.round(ownAcc[i-1]+ownY));
+    rentAcc.push(Math.round((rentFeeY+rentGasY)*i));
+    shareAcc.push(Math.round(shareTotalM*12*i));
+  }
+  const ctx=document.getElementById('chart').getContext('2d');
+  if(chartInst)chartInst.destroy();
+  chartInst=new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'🚗 車所有',data:ownAcc,borderColor:'#e05522',backgroundColor:'rgba(224,85,34,.07)',fill:true,tension:0.4,pointRadius:0,borderWidth:2.5},
+      {label:'🏢 レンタカー',data:rentAcc,borderColor:'#1a7acc',backgroundColor:'rgba(26,122,204,.07)',fill:true,tension:0.4,pointRadius:0,borderWidth:2.5},
+      {label:'🔑 カーシェア',data:shareAcc,borderColor:'#2aaa66',backgroundColor:'rgba(42,170,102,.07)',fill:true,tension:0.4,pointRadius:0,borderWidth:2.5},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:true,position:'top',labels:{font:{size:11},boxWidth:16,color:'#3a4a66'}},
+        tooltip:{callbacks:{label:c=>c.dataset.label+': '+Math.round(c.parsed.y).toLocaleString()+'万円'},backgroundColor:'rgba(26,34,51,.95)',titleColor:'#f0f4f8',bodyColor:'#7a8aaa',borderColor:'rgba(26,34,51,.3)',borderWidth:1}},
+      scales:{y:{ticks:{callback:v=>Math.round(v).toLocaleString()+'万',color:'#7a8aaa',font:{family:'DM Mono',size:11}},grid:{color:'rgba(26,34,51,.06)'}},x:{ticks:{autoSkip:true,maxTicksLimit:11,color:'#7a8aaa',font:{family:'DM Mono',size:11}},grid:{display:false}}}
+    }
+  });
+  document.getElementById('chart-note').textContent=`燃費${nenpi}km/L・ガソリン${gasPrice}円/L・年間走行${km.toLocaleString()}km・比較期間${years}年間の試算。`;
+
+  // テーブル
+  const allItems=[...ownItems,...rentItems,...shareItems].filter(x=>x.o+x.r+x.s>0);
+  document.getElementById('res-tbody').innerHTML=allItems.map(x=>`
+    <tr>
+      <td>${x.l}</td>
+      <td style="color:var(--own)">${x.o>0?fc(x.o)+'万円':'—'}</td>
+      <td style="color:var(--rent)">${x.r>0?fc(x.r)+'万円':'—'}</td>
+      <td style="color:var(--share)">${x.s>0?fc(x.s)+'万円':'—'}</td>
+    </tr>`).join('')+`
+    <tr class="grandtotal">
+      <td>合計（${years}年間）</td>
+      <td>${fc(ownTotal)}万円</td>
+      <td>${fc(rentTotal)}万円</td>
+      <td>${fc(shareTotal)}万円</td>
+    </tr>`;
+
+  const allMax=Math.max(ownTotal,rentTotal,shareTotal,1);
+  document.getElementById('all-bars').innerHTML=[
+    {l:'🚗 車所有',v:ownTotal,c:'b-own'},{l:'🏢 レンタカー',v:rentTotal,c:'b-rent'},{l:'🔑 カーシェア',v:shareTotal,c:'b-share'}
+  ].map(x=>`
+    <div class="break-item">
+      <div class="break-label">${x.l}</div>
+      <div class="break-bar-wrap"><div class="break-bar ${x.c}" style="width:${(x.v/allMax*100).toFixed(1)}%"></div></div>
+      <div class="break-val">${fc(x.v)}万円</div>
+    </div>`).join('');
+
+  document.getElementById('results').style.display='block';
+  document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+onAreaChange();onShareServiceChange();onRentClassChange();updateShareNote();
+</script>
+</body>
+</html>
